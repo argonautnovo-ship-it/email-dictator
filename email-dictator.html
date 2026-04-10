@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Email Dictator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #ebebea;
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --text3: #9b9b96;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.2);
+    --accent: #4f46e5;
+    --accent-bg: #eeeeff;
+    --accent-text: #3730a3;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --success-text: #15803d;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #242422;
+      --bg3: #2e2e2c;
+      --text: #f0f0ec;
+      --text2: #a0a09c;
+      --text3: #6a6a66;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.16);
+      --accent: #818cf8;
+      --accent-bg: #1e1b4b;
+      --accent-text: #a5b4fc;
+      --success-bg: #052e16;
+      --success-text: #4ade80;
+    }
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+
+  /* ── SETUP SCREEN ── */
+  #setup {
+    padding: 2rem 1.5rem;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .setup-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .setup-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  input[type="text"], input[type="password"], textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+  }
+
+  input[type="text"]:focus, input[type="password"]:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 16px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .btn:active { transform: scale(0.98); opacity: 0.85; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-ghost {
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    color: var(--text);
+  }
+
+  .key-hint {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 6px;
+  }
+
+  /* ── MAIN SCREEN ── */
+  #main {
+    padding: 0;
+    justify-content: space-between;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem 0.75rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .app-name {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .settings-btn {
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+
+  .settings-btn:active { background: var(--bg2); }
+
+  /* Mode toggle */
+  .mode-row {
+    display: flex;
+    gap: 8px;
+    padding: 1rem 1.25rem 0.75rem;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 10px 8px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text2);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .mode-btn.active {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .mode-desc {
+    font-size: 12px;
+    color: var(--text3);
+    padding: 0 1.25rem 0.75rem;
+    min-height: 18px;
+  }
+
+  /* Record area */
+  .record-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 1.5rem;
+  }
+
+  .record-btn {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg2);
+    border: 2px solid var(--border2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .record-btn.recording {
+    background: #fee2e2;
+    border-color: var(--danger);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .record-btn.recording { background: #3f0f0f; }
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.3); }
+    50% { box-shadow: 0 0 0 12px rgba(220,38,38,0); }
+  }
+
+  .mic-icon {
+    width: 36px;
+    height: 36px;
+    color: var(--text2);
+  }
+
+  .record-btn.recording .mic-icon { color: var(--danger); }
+
+  .record-label {
+    font-size: 15px;
+    color: var(--text2);
+    font-weight: 500;
+  }
+
+  .transcript-preview {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--text2);
+    min-height: 60px;
+    max-height: 100px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+
+  .transcript-preview.has-text { color: var(--text); }
+
+  .send-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 16px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--accent);
+    color: white;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .send-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .send-btn:not(:disabled):active { transform: scale(0.98); }
+
+  /* ── RESULT SCREEN ── */
+  #result {
+    padding: 0;
+  }
+
+  .result-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1rem 1.25rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 16px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .result-title {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .result-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .field-block {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    overflow: hidden;
+  }
+
+  .field-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .field-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text3);
+  }
+
+  .copy-field-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .copy-field-btn:active { background: var(--accent-bg); }
+
+  .field-text {
+    padding: 12px 14px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .warning-block {
+    background: #fffbeb;
+    border: 0.5px solid #fbbf24;
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #92400e;
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .warning-block { background: #2d1f00; color: #fcd34d; border-color: #78450a; }
+  }
+
+  .result-actions {
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 0.5px solid var(--border);
+  }
+
+  .copy-all-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 16px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--accent);
+    color: white;
+    transition: all 0.15s;
+  }
+
+  .copy-all-btn.copied {
+    background: var(--success);
+  }
+
+  .copy-all-btn:active { transform: scale(0.98); }
+
+  .new-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: var(--bg2);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .new-btn:active { opacity: 0.7; }
+
+  /* Loading */
+  #loading {
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    color: var(--text2);
+    font-size: 15px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform 0.25s ease;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup" class="screen active">
+  <div>
+    <div class="setup-title">Email Dictator</div>
+    <div class="setup-sub">One-time setup — takes 2 minutes</div>
+  </div>
+
+  <div>
+    <label for="apikey">Anthropic API key</label>
+    <input type="password" id="apikey" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false">
+    <p class="key-hint">Get it at console.anthropic.com — stored only on this device</p>
+  </div>
+
+  <div>
+    <label for="style">Your email style (edit as needed)</label>
+    <textarea id="style" rows="4">Concise and professional, not stiff. Direct ask or next step at the end. No filler openers. No unnecessary bullet points. Max ~150 words. Sign-off: "Best regards, [Your Name]". Language: English.</textarea>
+  </div>
+
+  <button class="btn btn-primary" onclick="saveSetup()">Save and open</button>
+</div>
+
+<!-- MAIN SCREEN -->
+<div id="main" class="screen">
+  <div class="topbar">
+    <span class="app-name">Email Dictator</span>
+    <button class="settings-btn" onclick="openSettings()" title="Settings">⚙</button>
+  </div>
+
+  <div class="mode-row">
+    <button class="mode-btn active" id="mode1btn" onclick="setMode(1)">Mode 1<br><span style="font-weight:400;font-size:12px">Polish dictated</span></button>
+    <button class="mode-btn" id="mode2btn" onclick="setMode(2)">Mode 2<br><span style="font-weight:400;font-size:12px">Write from intent</span></button>
+  </div>
+  <div class="mode-desc" id="modeDesc">Dictate near-final text — I'll clean it up and polish.</div>
+
+  <div class="record-area">
+    <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+      <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10a7 7 0 0 0 14 0"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="8" y1="22" x2="16" y2="22"/>
+      </svg>
+    </button>
+    <span class="record-label" id="recordLabel">Tap to dictate</span>
+
+    <div class="transcript-preview" id="transcriptPreview">Your words will appear here…</div>
+
+    <button class="send-btn" id="sendBtn" onclick="sendToAI()" disabled>Generate email</button>
+  </div>
+</div>
+
+<!-- LOADING SCREEN -->
+<div id="loading" class="screen">
+  <div class="spinner"></div>
+  <div class="loading-text">Writing your email…</div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result" class="screen">
+  <div class="result-topbar">
+    <button class="back-btn" onclick="showScreen('main')">← Back</button>
+    <span class="result-title">Ready to send</span>
+  </div>
+  <div class="result-body">
+    <div class="field-block">
+      <div class="field-header">
+        <span class="field-label">Subject</span>
+        <button class="copy-field-btn" onclick="copyField('subject')">Copy</button>
+      </div>
+      <div class="field-text" id="subjectOut"></div>
+    </div>
+    <div class="field-block">
+      <div class="field-header">
+        <span class="field-label">Body</span>
+        <button class="copy-field-btn" onclick="copyField('body')">Copy</button>
+      </div>
+      <div class="field-text" id="bodyOut"></div>
+    </div>
+    <div class="warning-block" id="warningBlock"></div>
+  </div>
+  <div class="result-actions">
+    <button class="copy-all-btn" id="copyAllBtn" onclick="copyAll()">Copy subject + body</button>
+    <button class="new-btn" onclick="startNew()">New email</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentMode = 1;
+let recognition = null;
+let isRecording = false;
+let transcript = '';
+
+const SYSTEM_PROMPT = (style) => `You are an email writing assistant.
+
+MY STYLE:
+${style}
+
+MODES:
+Mode 1 — input is raw speech-to-text from voice dictation. Process it in this order:
+1. Fix STT errors: correct misrecognized words, homophones, run-together words, wrong punctuation inserted by STT.
+2. Remove noise: filler words (ну, значит, то есть, like, so, um, uh), false starts, repeated phrases, unfinished fragments.
+3. Align meaning: if a sentence was restarted mid-way, keep the final intended version only.
+4. Polish language: fix grammar, improve flow, make it read like written prose — not spoken word.
+5. Preserve exactly: all names, numbers, dates, amounts, and specific facts from the original. Do NOT invent or assume any details not present in the input.
+Do NOT restructure or rewrite from scratch — follow the user's original logic and sequence.
+
+Mode 2 — input explains the intent only. Write a complete professional email from scratch. Choose appropriate structure and formality. Include a clear requested action or next step if relevant.
+
+For unclear or garbled fragments: replace with [?] and add a line at the very end starting with "⚠️ Check:" listing what seemed unclear.
+
+OUTPUT FORMAT — return exactly this structure, nothing else, no preamble:
+SUBJECT: [subject line here]
+
+BODY:
+[email body here]`;
+
+function saveSetup() {
+  const key = document.getElementById('apikey').value.trim();
+  const style = document.getElementById('style').value.trim();
+  if (!key.startsWith('sk-ant')) {
+    showToast('Please enter a valid Anthropic API key');
+    return;
+  }
+  localStorage.setItem('ea_key', key);
+  localStorage.setItem('ea_style', style);
+  showScreen('main');
+}
+
+function openSettings() {
+  const key = localStorage.getItem('ea_key') || '';
+  const style = localStorage.getItem('ea_style') || '';
+  document.getElementById('apikey').value = key;
+  document.getElementById('style').value = style;
+  showScreen('setup');
+}
+
+function setMode(m) {
+  currentMode = m;
+  document.getElementById('mode1btn').classList.toggle('active', m === 1);
+  document.getElementById('mode2btn').classList.toggle('active', m === 2);
+  document.getElementById('modeDesc').textContent = m === 1
+    ? 'Dictate near-final text — I\'ll clean it up and polish.'
+    : 'Explain what the email should say — I\'ll write it from scratch.';
+}
+
+function setupRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    showToast('Speech recognition not supported in this browser');
+    return null;
+  }
+  const r = new SpeechRecognition();
+  r.continuous = true;
+  r.interimResults = true;
+  r.lang = 'en-US';
+
+  let finalTranscript = '';
+
+  r.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalTranscript += t + ' ';
+      else interim += t;
+    }
+    transcript = (finalTranscript + interim).trim();
+    updateTranscriptPreview(transcript);
+  };
+
+  r.onerror = (e) => {
+    if (e.error !== 'no-speech') showToast('Mic error: ' + e.error);
+    stopRecording();
+  };
+
+  r.onend = () => {
+    if (isRecording) r.start();
+  };
+
+  return r;
+}
+
+function toggleRecording() {
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  recognition = setupRecognition();
+  if (!recognition) return;
+  transcript = '';
+  updateTranscriptPreview('');
+  recognition.start();
+  isRecording = true;
+  document.getElementById('recordBtn').classList.add('recording');
+  document.getElementById('recordLabel').textContent = 'Tap to stop';
+  document.getElementById('sendBtn').disabled = true;
+}
+
+function stopRecording() {
+  if (recognition) { try { recognition.stop(); } catch(e) {} }
+  isRecording = false;
+  document.getElementById('recordBtn').classList.remove('recording');
+  document.getElementById('recordLabel').textContent = 'Tap to dictate';
+  if (transcript.trim()) {
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+function updateTranscriptPreview(text) {
+  const el = document.getElementById('transcriptPreview');
+  if (text) {
+    el.textContent = text;
+    el.classList.add('has-text');
+  } else {
+    el.textContent = 'Your words will appear here…';
+    el.classList.remove('has-text');
+  }
+}
+
+async function sendToAI() {
+  const key = localStorage.getItem('ea_key');
+  const style = localStorage.getItem('ea_style') || '';
+  if (!key) { openSettings(); return; }
+  if (!transcript.trim()) { showToast('Nothing to send — dictate first'); return; }
+
+  const userMessage = `Mode ${currentMode}:\n${transcript.trim()}`;
+
+  showScreen('loading');
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT(style),
+        messages: [{ role: 'user', content: userMessage }]
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const text = data.content?.[0]?.text || '';
+    parseAndShow(text);
+
+  } catch (err) {
+    showScreen('main');
+    showToast('Error: ' + err.message);
+  }
+}
+
+function parseAndShow(text) {
+  const subjectMatch = text.match(/^SUBJECT:\s*(.+)/m);
+  const bodyMatch = text.match(/^BODY:\s*\n([\s\S]+)/m);
+  const warningMatch = text.match(/⚠️ Check:(.+)/);
+
+  let subject = subjectMatch ? subjectMatch[1].trim() : '';
+  let body = bodyMatch ? bodyMatch[1].trim() : text.trim();
+
+  if (warningMatch) {
+    body = body.replace(/⚠️ Check:.+/g, '').trim();
+    const wb = document.getElementById('warningBlock');
+    wb.textContent = '⚠️ Check:' + warningMatch[1];
+    wb.style.display = 'block';
+  } else {
+    document.getElementById('warningBlock').style.display = 'none';
+  }
+
+  document.getElementById('subjectOut').textContent = subject || '(no subject line generated)';
+  document.getElementById('bodyOut').textContent = body;
+  document.getElementById('copyAllBtn').textContent = 'Copy subject + body';
+  document.getElementById('copyAllBtn').classList.remove('copied');
+
+  showScreen('result');
+}
+
+function copyField(field) {
+  const text = field === 'subject'
+    ? document.getElementById('subjectOut').textContent
+    : document.getElementById('bodyOut').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied'));
+}
+
+function copyAll() {
+  const subject = document.getElementById('subjectOut').textContent;
+  const body = document.getElementById('bodyOut').textContent;
+  const full = `Subject: ${subject}\n\n${body}`;
+  navigator.clipboard.writeText(full).then(() => {
+    const btn = document.getElementById('copyAllBtn');
+    btn.textContent = 'Copied ✓';
+    btn.classList.add('copied');
+    showToast('Copied to clipboard');
+  });
+}
+
+function startNew() {
+  transcript = '';
+  updateTranscriptPreview('');
+  document.getElementById('sendBtn').disabled = true;
+  showScreen('main');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Init
+window.addEventListener('load', () => {
+  const key = localStorage.getItem('ea_key');
+  if (key) showScreen('main');
+});
+</script>
+</body>
+</html>
